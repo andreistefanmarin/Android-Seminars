@@ -1,9 +1,11 @@
 package ro.ase.ie.g1099.adapter;
 
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.PopupMenu;
 import android.widget.RatingBar;
 import android.widget.TextView;
 
@@ -19,7 +21,6 @@ import java.util.Locale;
 import ro.ase.ie.g1099.R;
 import ro.ase.ie.g1099.model.Movie;
 
-
 public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.MovieViewHolder> {
 
     /** Optional callbacks so the activity can react to taps. */
@@ -31,6 +32,7 @@ public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.MovieViewHol
     private final OnMovieListener listener;   // may be null
 
     private static final SimpleDateFormat YEAR = new SimpleDateFormat("yyyy", Locale.US);
+    private static final SimpleDateFormat FULL_DATE = new SimpleDateFormat("dd/MM/yyyy", Locale.US);
 
     public MovieAdapter(List<Movie> movies, OnMovieListener listener) {
         this.movies = movies;
@@ -49,7 +51,6 @@ public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.MovieViewHol
     public void onBindViewHolder(@NonNull MovieViewHolder h, int position) {
         Movie m = movies.get(position);
 
-        // --- text ---
         h.title.setText(m.getTitle());
 
         String year = (m.getRelease() != null) ? YEAR.format(m.getRelease()) : "—";
@@ -100,6 +101,58 @@ public class MovieAdapter extends RecyclerView.Adapter<MovieAdapter.MovieViewHol
                 if (pos != RecyclerView.NO_POSITION && listener != null) {
                     listener.onMovieClick(movies.get(pos), pos);
                 }
+            });
+
+            v.setOnLongClickListener(longClickView -> {
+                int pos = getBindingAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return false;
+                Movie currentMovie = movies.get(pos);
+
+                PopupMenu popup = new PopupMenu(v.getContext(), v);
+                popup.getMenu().add("Share");
+                popup.getMenu().add("Duplicate");
+
+                popup.setOnMenuItemClickListener(item -> {
+                    if ("Share".equals(item.getTitle())) {
+                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                        sendIntent.setType("text/plain");
+
+                        String releaseStr = (currentMovie.getRelease() != null)
+                                ? FULL_DATE.format(currentMovie.getRelease())
+                                : "N/A";
+
+                        String shareText = "Title: " + currentMovie.getTitle() +
+                                "\nGenre: " + currentMovie.getGenre() +
+                                "\nRelease: " + releaseStr +
+                                "\nRating: " + currentMovie.getRating();
+                        sendIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+
+                        v.getContext().startActivity(Intent.createChooser(sendIntent, "Share movie via..."));
+                        return true;
+
+                    } else if ("Duplicate".equals(item.getTitle())) {
+                        Movie copy = new Movie(
+                                currentMovie.getTitle() + " - copy",
+                                currentMovie.getRelease(),
+                                currentMovie.getGenre(),
+                                currentMovie.getBudget(),
+                                currentMovie.getDuration(),
+                                currentMovie.getRating(),
+                                currentMovie.isWatched(),
+                                currentMovie.getApproval(),
+                                currentMovie.isOnWatchlist(),
+                                currentMovie.getPosterUrl()
+                        );
+
+                        movies.add(pos + 1, copy);
+                        notifyItemInserted(pos + 1);
+                        return true;
+                    }
+                    return false;
+                });
+
+                popup.show();
+                return true;
             });
         }
     }

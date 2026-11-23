@@ -1,8 +1,17 @@
+/*
+TEST SUBJECT:
+1) After an add or update operation, implement a snackbar option to revert it and display a toast message accordingly.
+   Also display a message when users clicks the back button on item activity.
+2) A long press on a movie item (a row in the recyclerview) opens a pop up menu with two options: share and duplicate.
+   The first option share will start an implicit ACTION_SEND intent through a chooser. The text that you send is title, genre, release and rating.
+   The duplicate button will insert a copy of the movie directly below the original with the name title - copy.
+*/
 package ro.ase.ie.g1099.activities;
 
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResult;
@@ -17,6 +26,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -35,7 +45,6 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
     private RecyclerView recyclerView;
     private ActivityResultLauncher<Intent> launcher;
     private final List<Movie> movies = new ArrayList<>();
-    //    private ArrayAdapter<Movie> movieAdapter;
     private MovieAdapter movieAdapter;
 
     @Override
@@ -52,7 +61,6 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
         addSampleMovies();
         movieAdapter = new MovieAdapter(movies, this);
 
-//        movieAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, movies);
         initControls();
         initListeners();
 
@@ -60,21 +68,35 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
                 new ActivityResultCallback<ActivityResult>() {
                     @Override
                     public void onActivityResult(ActivityResult o) {
-                        if(o.getResultCode() == RESULT_OK)
-                        {
+                        if (o.getResultCode() == RESULT_OK && o.getData() != null) {
                             Intent intent = o.getData();
-                            Movie movie = (Movie) intent.getSerializableExtra(MOVIE_EXTRA);
+                            Movie incomingMovie = (Movie) intent.getSerializableExtra(MOVIE_EXTRA);
                             int position = intent.getIntExtra(POSITION_EXTRA, -1);
-                            if(position == -1)
-                            {
-                                movies.add(movie);
-                                movieAdapter.notifyDataSetChanged();
+
+                            Movie backupMovie = (position != -1) ? movies.get(position) : null;
+                            int finalPos = (position == -1) ? movies.size() : position;
+
+                            if (position == -1) {
+                                movies.add(incomingMovie);
+                                movieAdapter.notifyItemInserted(finalPos);
+                            } else {
+                                movies.set(position, incomingMovie);
+                                movieAdapter.notifyItemChanged(position);
                             }
-                            else
-                            {
-                                movies.set(position, movie);
-                                movieAdapter.notifyDataSetChanged();
-                            }
+
+                            String snackbarText = (position == -1) ? "Movie added" : "Movie updated";
+                            Snackbar.make(recyclerView, snackbarText, Snackbar.LENGTH_LONG)
+                                    .setAction("UNDO", v -> {
+                                        if (position == -1) {
+                                            movies.remove(finalPos);
+                                            movieAdapter.notifyItemRemoved(finalPos);
+                                            Toast.makeText(MainActivity.this, "Add reverted", Toast.LENGTH_SHORT).show();
+                                        } else {
+                                            movies.set(position, backupMovie);
+                                            movieAdapter.notifyItemChanged(position);
+                                            Toast.makeText(MainActivity.this, "Update reverted", Toast.LENGTH_SHORT).show();
+                                        }
+                                    }).show();
                         }
                     }
                 });
@@ -88,13 +110,6 @@ public class MainActivity extends AppCompatActivity implements MovieAdapter.OnMo
                 launcher.launch(intent);
             }
         });
-
-       /* listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-
-            }
-        });*/
     }
 
     private void initControls() {

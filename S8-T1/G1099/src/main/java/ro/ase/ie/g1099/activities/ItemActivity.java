@@ -2,7 +2,6 @@ package ro.ase.ie.g1099.activities;
 
 import android.app.DatePickerDialog;
 import android.content.Intent;
-import android.media.Rating;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -15,8 +14,8 @@ import android.widget.RadioGroup;
 import android.widget.RatingBar;
 import android.widget.SeekBar;
 import android.widget.Spinner;
-import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -27,7 +26,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -55,7 +53,7 @@ public class ItemActivity extends AppCompatActivity {
     private TextView tvWatchedValue;
 
     private int position = -1;   // -1 = insert mode
-    private Calendar releaseCal = Calendar.getInstance();
+    private final Calendar releaseCal = Calendar.getInstance();
     private final SimpleDateFormat dateFormat =
             new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
@@ -83,28 +81,35 @@ public class ItemActivity extends AppCompatActivity {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        Toast.makeText(this, "Editing cancelled", Toast.LENGTH_SHORT).show();
+        super.onBackPressed();
+    }
+
     private void fillForm(Movie existing) {
         etTitle.setText(existing.getTitle());
-        etRelease.setText(dateFormat.format(existing.getRelease()));
+        if (existing.getRelease() != null) {
+            etRelease.setText(dateFormat.format(existing.getRelease()));
+            releaseCal.setTime(existing.getRelease());
+        }
         etBudget.setText(String.valueOf(existing.getBudget()));
         sbDuration.setProgress(existing.getDuration());
         cbonWatchList.setChecked(existing.isOnWatchlist());
         swWatched.setChecked(existing.isWatched());
         rbRating.setRating(existing.getRating());
         etPoster.setText(existing.getPosterUrl());
-        for(int index=0; index<spGenre.getCount(); index++)
-        {
-            if(spGenre.getItemAtPosition(index).equals(existing.getGenre()))
-            {
+
+        for (int index = 0; index < spGenre.getCount(); index++) {
+            if (spGenre.getItemAtPosition(index).equals(existing.getGenre())) {
                 spGenre.setSelection(index);
                 break;
             }
         }
-        for(int index=0; index<rgApproval.getChildCount(); index++)
-        {
+        for (int index = 0; index < rgApproval.getChildCount(); index++) {
             RadioButton rb = (RadioButton) rgApproval.getChildAt(index);
-            if(rb.getText().toString().equals(existing.getApproval()))
-            {
+            if (rb.getText().toString().equals(existing.getApproval())) {
                 rgApproval.check(rgApproval.getChildAt(index).getId());
                 break;
             }
@@ -112,7 +117,6 @@ public class ItemActivity extends AppCompatActivity {
     }
 
     private void initControls() {
-
         etTitle = findViewById(R.id.etTitle);
         etRelease = findViewById(R.id.etRelease);
         spGenre = findViewById(R.id.spGenre);
@@ -155,12 +159,10 @@ public class ItemActivity extends AppCompatActivity {
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
-
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-
             }
         });
     }
@@ -170,17 +172,16 @@ public class ItemActivity extends AppCompatActivity {
         movie.setTitle(etTitle.getText().toString());
         movie.setRelease(releaseCal.getTime());
         movie.setGenre(spGenre.getSelectedItem().toString());
-        movie.setBudget(Double.parseDouble(etBudget.getText().toString()));
+        String budgetText = etBudget.getText().toString().trim();
+        movie.setBudget(budgetText.isEmpty() ? 0 : Double.parseDouble(budgetText));
         movie.setDuration(sbDuration.getProgress());
         movie.setRating(rbRating.getRating());
         movie.setWatched(swWatched.isChecked());
         movie.setOnWatchlist(cbonWatchList.isChecked());
         movie.setPosterUrl(etPoster.getText().toString());
-        for(int index=0; index<rgApproval.getChildCount(); index++)
-        {
+        for (int index = 0; index < rgApproval.getChildCount(); index++) {
             RadioButton rb = (RadioButton) rgApproval.getChildAt(index);
-            if(rb.isChecked())
-            {
+            if (rb.isChecked()) {
                 movie.setApproval(rb.getText().toString());
                 break;
             }
