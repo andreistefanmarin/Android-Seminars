@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Spirited Away",
+    "release": "2001-07-20",
+    "genre": "Animation",
+    "budget": 19000000,
+    "duration": 125,
+    "rating": 4.5,
+    "watched": true,
+    "approval": "PG",
+    "onWatchlist": false,
+    "poster": "https://www.hastingsindependentpress.co.uk/wp-content/uploads/2018/09/FEAT-spiritedawayCOVER.jpg"
+  },
+  {
+    "title": "Oppenheimer",
+    "release": "2023-07-21",
+    "genre": "Drama",
+    "budget": 100000000,
+    "duration": 180,
+    "rating": 3.5,
+    "watched": true,
+    "approval": "R",
+    "onWatchlist": false,
+    "poster": "https://static.cinemagia.ro/img/resize/db/movie/31/01/699/oppenheimer-134543l-0x400-h-01641b6e.jpg"
+  },
+  {
+    "title": "Dune: Part Two",
+    "release": "2024-03-01",
+    "genre": "Sci-Fi",
+    "budget": 190000000,
+    "duration": 166,
+    "rating": 0,
+    "watched": false,
+    "approval": "PG-13",
+    "onWatchlist": true,
+    "poster": "https://deadline.com/wp-content/uploads/2024/02/Dune-Part-Two-Dolby-Poster.jpg"
+  }
+]
